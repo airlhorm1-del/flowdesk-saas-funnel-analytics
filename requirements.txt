@@ -1,0 +1,3 @@
+# .venv: generator and loader
+# Rebuild: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+psycopg[binary]==3.3.10

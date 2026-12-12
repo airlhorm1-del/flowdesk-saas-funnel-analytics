@@ -1,0 +1,4 @@
+# .venv-dbt: dbt, kept apart (same versions as ~/shop_pipeline)
+# Rebuild: python3 -m venv .venv-dbt && .venv-dbt/bin/pip install -r requirements-dbt.txt
+dbt-core==1.13.0b1
+dbt-postgres==1.11.0

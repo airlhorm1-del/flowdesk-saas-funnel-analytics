@@ -1,0 +1,79 @@
+version: 2
+
+models:
+  - name: stg_users
+    description: Real users only (no test accounts, no bots). IDs only, no names or emails.
+    columns:
+      - name: user_id
+        data_tests: [unique, not_null]
+      - name: signed_up_at_utc
+        data_tests: [not_null]
+      - name: signup_date_berlin
+        data_tests: [not_null]
+      - name: channel
+        description: Channel at sign-up; 'unknown' when missing.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['google_ads', 'linkedin', 'referral', 'organic_search', 'unknown']
+
+  - name: stg_events
+    description: Events of real users, deduplicated, none before sign-up.
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: user_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_users')
+                field: user_id
+      - name: event_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['signed_up', 'created_project', 'invited_teammate',
+                         'started_subscription', 'changed_plan', 'cancelled_subscription']
+      - name: event_at_utc
+        data_tests: [not_null]
+      - name: plan
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['starter', 'pro']
+      - name: previous_plan
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['starter', 'pro']
+
+  - name: stg_subscriptions
+    description: One row per subscription period of a real user.
+    columns:
+      - name: subscription_id
+        data_tests: [unique, not_null]
+      - name: user_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_users')
+                field: user_id
+      - name: plan
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['starter', 'pro']
+      - name: monthly_price_eur
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [12, 29]
+                quote: false
+      - name: started_at_utc
+        data_tests: [not_null]

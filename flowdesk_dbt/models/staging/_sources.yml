@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: flowdesk
+    description: Raw data as loaded by load.py. Timestamps are text in mixed time zones; contains PII.
+    schema: raw
+    tables:
+      - name: users
+      - name: events
+      - name: subscriptions

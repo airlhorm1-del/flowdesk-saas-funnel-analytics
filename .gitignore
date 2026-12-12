@@ -1,0 +1,20 @@
+# Secrets: database password
+.env
+
+# Virtual environments (rebuild with pip)
+.venv/
+.venv-dbt/
+
+# Generated output (the generator recreates these)
+data/
+logs/
+
+# dbt build output
+flowdesk_dbt/target/
+flowdesk_dbt/logs/
+flowdesk_dbt/dbt_packages/
+flowdesk_dbt/.user.yml
+
+# Python
+__pycache__/
+*.pyc

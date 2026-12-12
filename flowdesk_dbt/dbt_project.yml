@@ -1,0 +1,23 @@
+name: 'flowdesk_dbt'
+version: '1.0.0'
+profile: 'flowdesk_dbt'
+
+model-paths: ["models"]
+test-paths: ["tests"]
+analysis-paths: ["analyses"]
+macro-paths: ["macros"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+# Bot rule from metrics.md: a burst of sign-ups seconds apart AND no activity after signing up.
+# A burst = at least bot_burst_min_size sign-ups, each at most bot_burst_gap_seconds after the previous one.
+vars:
+  bot_burst_gap_seconds: 10
+  bot_burst_min_size: 5
+
+models:
+  flowdesk_dbt:
+    staging:
+      +materialized: view
