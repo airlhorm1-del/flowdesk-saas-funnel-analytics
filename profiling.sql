@@ -1,5 +1,6 @@
 -- profiling.sql: the counts behind PROFILING.md. Read-only; re-run any time after dbt build.
--- Order matches staging: remove users first, then drop their events, then clock errors, then duplicates.
+-- Order matches staging: remove users first, then their events, then events >24 h before sign-up,
+-- then duplicates; events up to 24 h early are kept with their time set to sign-up.
 
 -- 1. Users: raw vs staging, and why each removed user was removed
 with u as (
@@ -39,28 +40,53 @@ with e as (
     select r.*, r.event_at::timestamptz as ts from raw.events r
 ), real_e as (
     select e.*, s.signed_up_at_utc from e join analytics.stg_users s using (user_id)
-), after_signup as (
-    select * from real_e where ts >= signed_up_at_utc
+), kept as (
+    select * from real_e where ts >= signed_up_at_utc - interval '24 hours'
 )
 select 'events in raw'                                    as check, count(*) as n from e
 union all select 'of removed users (test accounts, bots)', (select count(*) from e) - (select count(*) from real_e)
-union all select 'before sign-up (clock errors)',          count(*) from real_e where ts < signed_up_at_utc
-union all select 'duplicates',                             (select count(*) from after_signup) - (select count(*) from analytics.stg_events)
-union all select 'events in staging',                      count(*) from analytics.stg_events;
+union all select 'more than 24 h before sign-up (dropped)', count(*) from real_e where ts < signed_up_at_utc - interval '24 hours'
+union all select 'duplicates (dropped)',                   (select count(*) from kept) - (select count(*) from analytics.stg_events)
+union all select 'events in staging',                      count(*) from analytics.stg_events
+union all select '  of which time corrected to sign-up',   count(*) from analytics.stg_events where is_time_corrected;
 
--- 4. Dropped before-sign-up events by type (real users only)
-with x as (
-    select r.user_id, r.event_type
-    from raw.events r join analytics.stg_users s using (user_id)
-    where r.event_at::timestamptz < s.signed_up_at_utc
+-- 4. Clock errors by type: corrected (up to 24 h early) and dropped (more than 24 h early)
+select event_type,
+       count(*) filter (where is_time_corrected) as corrected,
+       count(distinct user_id) filter (where is_time_corrected) as users_corrected,
+       0 as dropped
+from analytics.stg_events where is_time_corrected group by 1
+union all
+select r.event_type, 0, 0, count(*)
+from raw.events r join analytics.stg_users s using (user_id)
+where r.event_at::timestamptz < s.signed_up_at_utc - interval '24 hours'
+group by 1
+order by 2 desc;
+
+-- 4b. Activation (metrics.md) for real users who signed up at least 14 days ago (Berlin date)
+with u as (
+    select user_id, signed_up_at_utc from analytics.stg_users
+    where signup_date_berlin <= (now() at time zone 'Europe/Berlin')::date - 14
+), a as (
+    select u.user_id,
+           count(*) filter (where e.event_type = 'created_project'
+                            and e.event_at_utc <= u.signed_up_at_utc + interval '7 days') > 0
+       and count(*) filter (where e.event_type = 'invited_teammate'
+                            and e.event_at_utc <= u.signed_up_at_utc + interval '7 days') > 0 as activated,
+           bool_or(e.is_time_corrected) as has_corrected_event
+    from u left join analytics.stg_events e on e.user_id = u.user_id
+    group by u.user_id
 )
-select event_type, count(*) as dropped, count(distinct user_id) as users from x group by 1 order by 2 desc;
+select count(*) as mature_users, sum(activated::int) as activated,
+       round(100.0 * avg(activated::int), 2) as activation_pct,
+       count(*) filter (where activated and has_corrected_event) as activated_with_a_corrected_event
+from a;
 
--- 5. Duplicate events by type (real users, after the clock-error drop)
+-- 5. Duplicate events by type (real users, matched on the original time)
 with e as (
     select r.*, r.event_at::timestamptz as ts
     from raw.events r join analytics.stg_users s using (user_id)
-    where r.event_at::timestamptz >= s.signed_up_at_utc
+    where r.event_at::timestamptz >= s.signed_up_at_utc - interval '24 hours'
 ), d as (
     select event_type, count(*) - 1 as extra
     from e group by user_id, event_type, ts, plan, previous_plan having count(*) > 1

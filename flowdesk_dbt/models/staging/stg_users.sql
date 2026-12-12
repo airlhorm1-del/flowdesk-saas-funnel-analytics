@@ -21,12 +21,14 @@ not_test as (
 ),
 
 -- activity = any event other than signed_up, at or after sign-up
+-- (clock errors up to clock_error_max_hours early count too: stg_events moves them to sign-up time)
 active_users as (
     select distinct e.user_id
     from {{ source('flowdesk', 'events') }} as e
     inner join not_test as u on u.user_id = e.user_id
     where e.event_type <> 'signed_up'
-      and e.event_at::timestamptz >= u.signed_up_at_utc
+      and e.event_at::timestamptz
+          >= u.signed_up_at_utc - interval '{{ var("clock_error_max_hours") }} hours'
 ),
 
 -- sign-ups at most N seconds after the previous one belong to the same group

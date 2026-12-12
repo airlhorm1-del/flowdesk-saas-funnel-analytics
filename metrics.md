@@ -7,7 +7,7 @@ These rules are agreed. Every model, test and chart must follow them.
 - **Bot:** part of a burst of sign-ups seconds apart AND no activity after signing up. Both conditions are needed. Inactive real users are kept, because they are part of the drop-off.
 - **Sign-up date:** when the account was created. Stored in UTC, reported in Berlin time.
 - **Channel:** where the user came from at sign-up (Google ads, LinkedIn, referral, organic search). If missing, it is labelled "unknown" and the user is kept.
-- Events timed before sign-up are clock errors: dropped in staging and counted in PROFILING.md.
+- Events timed up to 24 hours before sign-up are clock errors: kept, with their time set to the sign-up time and is_time_corrected = true. Events more than 24 hours early are dropped. Both are counted in PROFILING.md.
 
 ## Funnel
 - **Activated:** created a project AND invited a teammate, both within 7 days of signing up.

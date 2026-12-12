@@ -19,7 +19,9 @@ models:
                 values: ['google_ads', 'linkedin', 'referral', 'organic_search', 'unknown']
 
   - name: stg_events
-    description: Events of real users, deduplicated, none before sign-up.
+    description: >
+      Events of real users, deduplicated. Events up to 24 h before sign-up are moved to the sign-up
+      time (is_time_corrected = true); earlier ones are dropped. None are before sign-up.
     columns:
       - name: event_id
         data_tests: [unique, not_null]
@@ -38,6 +40,12 @@ models:
                 values: ['signed_up', 'created_project', 'invited_teammate',
                          'started_subscription', 'changed_plan', 'cancelled_subscription']
       - name: event_at_utc
+        data_tests: [not_null]
+      - name: is_time_corrected
+        description: True when the event was timed before sign-up and moved to the sign-up time.
+        data_tests: [not_null]
+      - name: original_event_at_utc
+        description: The time as received, before any correction.
         data_tests: [not_null]
       - name: plan
         data_tests:

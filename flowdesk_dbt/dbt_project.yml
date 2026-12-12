@@ -16,6 +16,8 @@ clean-targets:
 vars:
   bot_burst_gap_seconds: 10
   bot_burst_min_size: 5
+  # Clock errors: events at most this many hours before sign-up are kept (time set to sign-up), earlier ones dropped.
+  clock_error_max_hours: 24
 
 models:
   flowdesk_dbt:
