@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: int_user_milestones
+    description: One row per real user, with first project, first invite, first payment and activation.
+    columns:
+      - name: user_id
+        description: Primary key. One row per user.
+        data_tests:
+          - unique
+          - not_null
+      - name: channel
+        data_tests:
+          - not_null
+      - name: is_activated
+        data_tests:
+          - not_null
