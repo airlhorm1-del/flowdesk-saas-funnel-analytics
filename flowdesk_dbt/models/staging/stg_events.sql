@@ -12,10 +12,11 @@
 -- their time set to the sign-up time and is_time_corrected = true. Events earlier than that are dropped.
 -- Duplicates (same user, type, moment and plan sent twice under a new event_id) are dropped.
 -- Duplicates are matched on the original time, so two different events corrected to the same
--- sign-up time are not mistaken for duplicates.
+-- sign-up time are not mistaken for duplicates. The time is compared to the whole second, because
+-- copies can arrive with different precision (e.g. '...:23Z' and '...:23.910130+01:00').
 --
 -- Incremental (Step 5):
--- - unique_key = event_key, the event's identity (user, type, original time, plan, previous plan).
+-- - unique_key = event_key, the event's identity (user, type, original time to the second, plan, previous plan).
 --   A copy that arrives later lands on the same row; the copy with the lowest event_id wins,
 --   exactly as in a full refresh.
 -- - Each run reprocesses every event key that arrived in the last N batch days
@@ -35,7 +36,7 @@ typed as (
         md5(concat_ws('|',
             user_id,
             event_type,
-            (event_at::timestamptz at time zone 'UTC')::text,
+            (date_trunc('second', event_at::timestamptz) at time zone 'UTC')::text,  -- whole second
             coalesce(plan, ''),
             coalesce(previous_plan, '')
         ))                     as event_key,

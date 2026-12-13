@@ -82,14 +82,14 @@ select count(*) as mature_users, sum(activated::int) as activated,
        count(*) filter (where activated and has_corrected_event) as activated_with_a_corrected_event
 from a;
 
--- 5. Duplicate events by type (real users, matched on the original time)
+-- 5. Duplicate events by type (real users, matched on the original time to the whole second)
 with e as (
     select r.*, r.event_at::timestamptz as ts
     from raw.events r join analytics.stg_users s using (user_id)
     where r.event_at::timestamptz >= s.signed_up_at_utc - interval '24 hours'
 ), d as (
     select event_type, count(*) - 1 as extra
-    from e group by user_id, event_type, ts, plan, previous_plan having count(*) > 1
+    from e group by user_id, event_type, date_trunc('second', ts), plan, previous_plan having count(*) > 1
 )
 select event_type, sum(extra) as duplicates_dropped from d group by 1 order by 2 desc;
 

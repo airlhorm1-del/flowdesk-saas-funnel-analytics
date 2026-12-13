@@ -25,7 +25,7 @@ models:
       Incremental: unique_key event_key, lookback var events_lookback_days.
     columns:
       - name: event_key
-        description: Identity of the event (user, type, original time, plan, previous plan); the incremental unique key.
+        description: Identity of the event (user, type, original time to the whole second, plan, previous plan); the incremental unique key.
         data_tests: [unique, not_null]
       - name: batch_date
         description: The day the event arrived (raw batch); drives the incremental lookback.
