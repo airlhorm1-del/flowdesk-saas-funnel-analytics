@@ -92,3 +92,26 @@ models:
                 quote: false
       - name: started_at_utc
         data_tests: [not_null]
+
+unit_tests:
+  - name: stg_events_clock_error_24h_rule
+    description: >
+      metrics.md: an event up to 24 h before sign-up is kept, moved to the sign-up time and marked
+      is_time_corrected; an event more than 24 h before sign-up is dropped.
+    model: stg_events
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_users')
+        rows:
+          - {user_id: 1, signed_up_at_utc: '2026-10-01 12:00:00+00'}
+      - input: source('flowdesk', 'events')
+        rows:
+          - {event_id: 'e-signup', user_id: 1, event_type: signed_up,       event_at: '2026-10-01T12:00:00Z', plan: null, previous_plan: null, batch_date: '2026-10-01'}
+          - {event_id: 'e-2h',     user_id: 1, event_type: created_project, event_at: '2026-10-01T10:00:00Z', plan: null, previous_plan: null, batch_date: '2026-10-01'}
+          - {event_id: 'e-30h',    user_id: 1, event_type: invited_teammate, event_at: '2026-09-30T06:00:00Z', plan: null, previous_plan: null, batch_date: '2026-10-01'}
+    expect:
+      rows:
+        - {event_id: 'e-signup', event_at_utc: '2026-10-01 12:00:00+00', is_time_corrected: false, original_event_at_utc: '2026-10-01 12:00:00+00'}
+        - {event_id: 'e-2h',     event_at_utc: '2026-10-01 12:00:00+00', is_time_corrected: true,  original_event_at_utc: '2026-10-01 10:00:00+00'}
