@@ -29,3 +29,14 @@ models:
       - name: retention_pct
         data_tests:
           - not_null
+
+  - name: fct_mrr_monthly
+    description: Monthly MRR bridge (start, new, upgrade, reactivation, downgrade, churn, end) and customer churn rate.
+    columns:
+      - name: month
+        data_tests:
+          - unique
+          - not_null
+      - name: ending_mrr
+        data_tests:
+          - not_null
