@@ -16,3 +16,16 @@ models:
       - name: users_signed_up
         data_tests:
           - not_null
+
+  - name: fct_retention_cohorts
+    description: Customers grouped by first paid month; share still active at each finished month end.
+    data_tests:
+      - unique:
+          column_name: "(cohort_month || '-' || months_since_start)"
+    columns:
+      - name: cohort_month
+        data_tests:
+          - not_null
+      - name: retention_pct
+        data_tests:
+          - not_null
