@@ -2,7 +2,8 @@
 flowdesk_pipeline: runs the FlowDesk pipeline every day at 20:30 Berlin time.
 1. generate:  the fake product creates that Berlin day's users, events and subscriptions (CSV)
 2. load:      loads that day into PostgreSQL (database flowdesk, schema raw); safe to re-run
-3. dbt_build: builds the staging models and runs all tests
+3. dbt_build: builds all dbt models and runs all tests
+4. build_dashboard: writes dashboard/*.html (Funnel, Retention, MRR, Channels, Data quality)
 
 This file lives in ~/flowdesk_pipeline/dags/. Airflow sees it through a symlink in
 ~/shop_pipeline/airflow/dags/ (the dags folder the running Airflow already uses).
@@ -24,7 +25,7 @@ default_args = {
 
 with DAG(
     dag_id="flowdesk_pipeline",
-    description="Daily FlowDesk data: generate, load into PostgreSQL, dbt build and test (staging)",
+    description="Daily FlowDesk data: generate, load into PostgreSQL, dbt build and test, dashboard",
     # 20:30 Europe/Berlin all year round (stays 20:30 when the clocks change)
     schedule=CronTriggerTimetable("30 20 * * *", timezone="Europe/Berlin"),
     start_date=datetime(2026, 12, 12),
@@ -51,4 +52,9 @@ with DAG(
         ),
     )
 
-    generate >> load >> dbt_build
+    build_dashboard = BashOperator(
+        task_id="build_dashboard",
+        bash_command=f"cd {PROJECT} && .venv/bin/python build_dashboard.py",
+    )
+
+    generate >> load >> dbt_build >> build_dashboard
