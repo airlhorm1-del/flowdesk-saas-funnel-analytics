@@ -18,6 +18,8 @@ vars:
   bot_burst_min_size: 5
   # Clock errors: events at most this many hours before sign-up are kept (time set to sign-up), earlier ones dropped.
   clock_error_max_hours: 24
+  # stg_events (incremental): reprocess events that arrived in the last N batch days.
+  events_lookback_days: 3
 
 models:
   flowdesk_dbt:

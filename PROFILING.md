@@ -107,3 +107,50 @@ Emails are read inside `stg_users` only to spot test accounts, and they are not 
 - A plan change ends one subscription row and starts a new one. So 1,113 subscription rows are not 1,113 customers.
 - Every test passes (31: unique, not_null, accepted_values, relationships, plus two custom ones for
   "no events before sign-up" and "no duplicate events"). `is_time_corrected` is tested never to be null.
+
+## Incremental model check
+
+Step 5 made `stg_events` incremental (`unique_key = event_key`, merge, lookback `events_lookback_days = 3`
+batch days). Check run on 13 December 2026, with data up to 13 December.
+"Match" means the row count, the totals below **and** an md5 fingerprint of every row are identical.
+
+**How it was tested**
+1. **Baseline:** full refresh on all data.
+2. **Day-by-day replay:** raw users and events for 7–13 December were removed and the rest built with a full refresh.
+   Then each of the 7 days was loaded and built incrementally, one at a time.
+   Along the way, 5 burst users who were bots on their sign-up day became real the next day,
+   and their earlier events were picked up.
+3. **Scenarios** that the generator does not produce by itself, added to raw as arriving on 13 December:
+
+   | Scenario | Expected | Result |
+   |---|---|---|
+   | E1 late duplicate of an October event, higher `event_id` | no new row, stored id kept | 1 row, id unchanged |
+   | E2 late duplicate of a November event, lower `event_id` | no new row, lower id wins (as in a full refresh) | 1 row, id replaced |
+   | E3 late duplicate of a corrected clock-error event | no new row, still corrected | 1 row, `is_time_corrected` true |
+   | E4 new event arriving now, timed in September | added (lookback is by arrival day) | added |
+   | E5 bot from July becomes active (signed up outside the lookback) | all events appear, incl. July `signed_up` | 2 events, July one included |
+   | U6 real inactive user, 4 more sign-ups seconds later | becomes a bot, rows removed | 0 rows left |
+
+   Each scenario was built incrementally first, then compared with a full refresh of the same data.
+   Afterwards the scenario rows were deleted, and raw was confirmed identical to the generator's data again.
+
+**Results**
+
+| Table | Baseline (full refresh) | Replay vs baseline | Scenarios: incremental vs full refresh |
+|---|---|---|---|
+| stg_events | 24,748 rows, 9,851 users, 162 corrected | match | match (24,750 rows) |
+| fct_funnel | 130 rows; signed up 8,986, activated 2,168, activated and paid 666 | match | match |
+| fct_retention_cohorts | 21 rows; cohort customers 2,930, active 2,680 (sums over rows) | match | match |
+| fct_mrr_monthly | 6 rows; new 16,909, churn −1,758, ending 49,075 EUR (sums over months) | match | match |
+| raw (users, events, subscriptions) | 10,266 / 25,991 / 1,169 rows | match after replay | match after cleanup |
+
+All 57 tests passed after every build.
+
+**Bots who become real, and the opposite.** The bot filter stays in `stg_events`, so it still holds real users only,
+and nothing downstream changed. Each incremental run also:
+- pulls in **all** raw events of users who are in `stg_users` but have no rows yet. This is a burst user who was a bot
+  until they acted, however old their sign-up (E5).
+- deletes the rows of users who are no longer real, using a `post_hook` (U6).
+
+**Limit:** reloading a raw day older than the lookback (e.g. `load.py 2026-10-01`) is not picked up incrementally.
+Run `dbt build --full-refresh` after such a reload.
