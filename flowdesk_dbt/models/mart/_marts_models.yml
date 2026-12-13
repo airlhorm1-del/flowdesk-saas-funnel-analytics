@@ -1,0 +1,18 @@
+version: 2
+
+models:
+  - name: fct_funnel
+    description: Strict funnel per sign-up week and channel, mature users only.
+    data_tests:
+      - unique:
+          column_name: "(signup_week || '-' || channel)"
+    columns:
+      - name: signup_week
+        data_tests:
+          - not_null
+      - name: channel
+        data_tests:
+          - not_null
+      - name: users_signed_up
+        data_tests:
+          - not_null
