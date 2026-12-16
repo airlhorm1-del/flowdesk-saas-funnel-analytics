@@ -147,7 +147,7 @@ CSS = """
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);
 font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.45}
-.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.mono{font-variant-numeric:tabular-nums}
 .muted{color:var(--muted)}
 .layout{display:flex;min-height:100vh}
 nav{width:220px;flex:none;background:var(--side);border-right:1px solid var(--line);padding:24px 16px}
@@ -279,7 +279,8 @@ def funnel_page(d):
             flag = " · <b>biggest drop</b>" if i == biggest else ""
             rows_html.append(
                 f'<div class="{cls}"><div></div><div><span class="tag">↓ '
-                f'{chk(f"funnel_kept_{i + 1}", fpct(kept[i]))} kept · {fpct(lost)} lost{flag}</span></div></div>')
+                f'{chk(f"funnel_kept_{i + 1}", fpct(kept[i]))} kept · '
+                f'{chk(f"funnel_lost_{i + 1}", fint(steps[i][1] - steps[i + 1][1]))} lost ({fpct(lost)}){flag}</span></div></div>')
     act_rate = pct(f["activated"], f["signed_up"])
     not_act = f["signed_up"] - f["activated"]
     paid_rate_act = pct(f["activated_paid"], f["activated"])
@@ -300,7 +301,8 @@ def funnel_page(d):
 <div class="kpis">{kpis}</div>
 <section class="card"><h2>Funnel: mature sign-ups → activated → activated and paid</h2>
 {''.join(rows_html)}
-<p class="note">Strict funnel: each step is a subset of the one before. Bar length = share of mature sign-ups.</p></section>
+<p class="note">Strict funnel: each step is a subset of the one before. Bar length = share of mature sign-ups.</p>
+<p class="note">The {fint(f["paid_not_activated"])} users who paid without activating are not in the bars: the funnel only follows users through activation, and they skipped that step.</p></section>
 <section class="card"><h2>Paid rate: activated vs not activated users</h2>{rate_bars}
 <p class="note">Users who activated pay {paid_rate_act / paid_rate_not:.1f}× as often as users who did not.</p></section>
 """
