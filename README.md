@@ -1,5 +1,11 @@
 # FlowDesk: where a growing SaaS loses its sign-ups
 
+> **Key findings** (simulated data, as of 15 December 2026)
+> - **Where people are lost:** 3 in 4 sign-ups (75.9%) never activate, meaning they never create a project and invite a teammate in week 1.
+> - **What separates payers:** the teammate invite. 67% of payers invite a teammate in their first week, against 19% of non-payers.
+> - **Best channel:** 27.9% of referral sign-ups pay, against 4.5% from Google Ads.
+> - **Fix first:** prompt an invite right after the first project, and remind non-activated users on day 2. Test this on half of new users first.
+
 An end-to-end analytics project. It covers simulated product data, a daily pipeline, tested data models and a dashboard, and it ends in a business answer.
 
 ![Funnel page of the dashboard](docs/screenshots/index.png)
